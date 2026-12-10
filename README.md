@@ -18,25 +18,35 @@ Static site, direction A "Main Event", hosted on SiteGround at azbjjl.com. No da
 - Text on a carried-over page: edit the matching file in `legacy_md/`, then rebuild.
 
 ## Addresses
-Every page keeps its old WordPress address (`/rules/`, `/faqs/`, `/uniform-weight-list/`, `/changes/`, `/coaches-id-program-details/` and so on), so existing links and search results keep working. New: `/events/`, `/events/<event>/`, `/competitors/`, `/academies/`. Old pages that were merged or empty redirect (see `REDIRECTS` in `build.py`; `dist/.htaccess` carries the same list as server redirects). `dist/404.html` is the not-found page and expects the site at the domain root.
+Every page keeps its old WordPress address (`/rules/`, `/faqs/`, `/uniform-weight-list/`, `/changes/`, `/coaches-id-program-details/` and so on), so existing links and search results keep working. New: `/events/`, `/events/<event>/`, `/competitors/`, `/academies/`. Old pages that were merged or empty redirect (see `REDIRECTS` in `build.py`; each has a small forwarding page in `dist/`, and the server's `.htaccess` carries the same list as permanent redirects). `dist/404.html` is the not-found page and expects the site at the domain root.
 
 ## Contact form
-The form on `/contact-us/` posts to `/contact.php` (source: `src/contact.php`), which emails the message to support@azbjjl.com with the visitor's address as the reply-to. It checks the fields, ignores bots that fill the hidden field, and allows five messages an hour per visitor. If the request fails, the page tells the visitor to email support@azbjjl.com directly. To send somewhere else, change `AZ_TO` in `src/contact.php`.
+The form on `/contact-us/` posts to `/contact.php` (source: `server/contact.php`), which emails the message to support@azbjjl.com with the visitor's address as the reply-to. It checks the fields, ignores bots that fill the hidden field, and allows five messages an hour per visitor. If the request fails, the page tells the visitor to email support@azbjjl.com directly. To send somewhere else, change `AZ_TO` in `server/contact.php`, then update the server files as described under Publishing.
 
 ## Registration
 All registration, rankings and academy applications link out to Smoothcomp. The links are constants at the top of `content.py`.
 
 ## Publishing
 Every change pushed to the `main` branch is built and published to azbjjl.com by `.github/workflows/deploy.yml`
-(about a minute). The workflow builds with `python build.py`, uploads `dist/` to SiteGround over SSH, then runs
-`deploy/remote_publish.sh` on the server, which copies the build into the public folder.
+(about a minute). There are no passwords or keys anywhere:
 
-- Server: `ssh.azbjjl.com`, port 18765. The site lives in `~/www/azbjjl.com/public_html`.
-- The SSH key is kept as repository secrets `SG_SSH_KEY` and `SG_SSH_PASSPHRASE` (Settings > Secrets and variables > Actions).
-  Its public half is listed in SiteGround under Site Tools > Devs > SSH Keys Manager. Removing it there stops publishing.
-- The first run moved the old WordPress site, whole, to `~/www/azbjjl.com/wordpress-archive-<date>` (outside the public
-  folder). The old media folder `wp-content/uploads` was left in place so existing image links keep working.
-- `dist/.htaccess` (written by `build.py`) holds the server rules: secure address, not-found page, redirects for retired
-  addresses, caching. Pages are never held in SiteGround's cache, so an edit shows as soon as it is published.
-- `src/contact.php` receives the contact form and emails it to support@azbjjl.com.
+1. The workflow builds with `python build.py` and puts the finished files on this repository's `live` branch.
+2. It then calls `https://azbjjl.com/_publish.php`. That publisher (source: `server/publish.php`) lives on the SiteGround
+   server; it downloads the `live` branch from this repository and copies it into the public folder
+   (`~/www/azbjjl.com/public_html`). It can only fetch from this repository, so anyone calling it only brings the site
+   up to date. `https://azbjjl.com/_publish.php?status` says which build is live.
 
+Only ordinary site files (pages, styles, script, images, video) are ever taken from a build. The three files that run
+on the server travel in the build as text under `_server/` and are **not** installed by a normal publish:
+
+- `.htaccess` (written by `htaccess()` in `build.py`): secure address, not-found page, redirects for retired addresses, caching.
+- `contact.php` (`server/contact.php`): receives the contact form and emails it to support@azbjjl.com.
+- `_publish.php` (`server/publish.php`): the publisher itself.
+
+To update those three: push the change, then in SiteGround's File Manager create an empty file named
+`allow-server-files` in the site folder (beside `public_html`), then run the workflow again or open `/_publish.php`.
+The publisher installs them once and deletes that file.
+
+The first publish moved the old WordPress site, whole, to `~/www/azbjjl.com/wordpress-archive-<date>` (outside the
+public folder). The old media folder `wp-content/uploads` was left in place so existing image links keep working.
+Pages are never held in SiteGround's cache, so an edit shows as soon as it is published.
