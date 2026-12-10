@@ -36,6 +36,10 @@ Every change pushed to the `main` branch is built and published to azbjjl.com by
    (`~/www/azbjjl.com/public_html`). It can only fetch from this repository, so anyone calling it only brings the site
    up to date. `https://azbjjl.com/_publish.php?status` says which build is live.
 
+SiteGround's bot protection usually turns away the call in step 2 when it comes from GitHub's servers. The build is
+still on the `live` branch; the site updates as soon as `https://azbjjl.com/_publish.php` is opened from an ordinary
+connection (a browser will do), which Claude does after every change it pushes.
+
 Only ordinary site files (pages, styles, script, images, video) are ever taken from a build. The three files that run
 on the server travel in the build as text under `_server/` and are **not** installed by a normal publish:
 

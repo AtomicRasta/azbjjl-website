@@ -47,15 +47,20 @@ jobs:
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live
 
       - name: Ask the server to fetch it
+        # SiteGround's bot protection usually turns away calls from GitHub's servers. That is not an error:
+        # the finished build is already on the live branch, and the site updates as soon as the publisher
+        # is called from an ordinary connection (Claude does this after each change) or by a scheduled job
+        # on the server.
         run: |
           sleep 3
           code=$(curl -sS --max-time 280 -o result.json -w '%{http_code}' "https://azbjjl.com/_publish.php" || echo 000)
-          cat result.json 2>/dev/null || true
           if grep -q '"ok": *true' result.json 2>/dev/null; then
+            cat result.json
             echo "azbjjl.com is up to date."
-          elif ! grep -q '"ok"' result.json 2>/dev/null; then
-            echo "::warning::The build is ready on the live branch, but the publisher on azbjjl.com did not answer (HTTP $code). If it is not installed yet, this is expected."
-          else
+          elif grep -q '"ok"' result.json 2>/dev/null; then
+            cat result.json
             echo "::error::The publisher on azbjjl.com reported a problem (HTTP $code)."
             exit 1
+          else
+            echo "::notice::The build is ready on the live branch. The server did not take the call from GitHub (HTTP $code), so the site updates when the publisher is next called."
           fi
