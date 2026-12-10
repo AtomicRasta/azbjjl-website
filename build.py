@@ -172,12 +172,14 @@ Options -Indexes
 DirectoryIndex index.html
 ErrorDocument 404 /404.html
 
-# Always use the secure address
+# Always use the secure address, and one name for the site (azbjjl.com, without www)
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{{HTTPS}} off
   RewriteCond %{{HTTP:X-Forwarded-Proto}} !https
   RewriteRule ^ https://%{{HTTP_HOST}}%{{REQUEST_URI}} [L,R=301]
+  RewriteCond %{{HTTP_HOST}} ^www\\.azbjjl\\.com$ [NC]
+  RewriteRule ^ https://azbjjl.com%{{REQUEST_URI}} [L,R=301]
 </IfModule>
 
 # Pages that were merged or retired in the 2027 redesign
