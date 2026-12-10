@@ -1,0 +1,3 @@
+# Lovato Seminar
+
+.entry-content

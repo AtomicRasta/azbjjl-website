@@ -1,0 +1,3 @@
+The AZBJJL has season rankings for Kids Academy, Adult Academy, and combined Kids &. Adult Assocation.  There is also individual rankings based on age, belt, and weight.  You can view the up to date rankings after every tournament on Smoothcomp at:  [https://azbjjf.smoothcomp.com/en/federation/28/ranking/](https://azbjjf.smoothcomp.com/en/federation/28/ranking/)
+
+![](https://azbjjl.com/wp-content/uploads/2022/06/podium.jpeg)

@@ -1,0 +1,89 @@
+# Builds the site and publishes it to SiteGround every time the main branch changes.
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   SG_SSH_KEY         the private SSH key whose public half is in SiteGround > Devs > SSH Keys Manager
+#   SG_SSH_PASSPHRASE  that key's password (leave unset if the key has none)
+name: Publish to SiteGround
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SG_HOST: ssh.azbjjl.com
+      SG_PORT: "18765"
+      SG_USER: u1186-rxhgpcchyif5
+      SG_SITE: www/azbjjl.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the site
+        run: |
+          pip install --quiet pillow
+          python build.py
+          test -f dist/index.html && test -f dist/.htaccess && test -f dist/rules/index.html && test -f dist/assets/site.css
+
+      - name: Check that publishing is set up
+        id: setup
+        env:
+          SG_SSH_KEY: ${{ secrets.SG_SSH_KEY }}
+        run: |
+          if [ -z "$SG_SSH_KEY" ]; then
+            echo "::notice::The site built correctly but was NOT published: the SG_SSH_KEY secret has not been added to this repository yet."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open the SSH connection
+        if: steps.setup.outputs.ready == 'yes'
+        env:
+          SG_SSH_KEY: ${{ secrets.SG_SSH_KEY }}
+          SG_SSH_PASSPHRASE: ${{ secrets.SG_SSH_PASSPHRASE }}
+        run: |
+          if [ -z "$SG_SSH_KEY" ]; then echo "::error::The SG_SSH_KEY repository secret is not set."; exit 1; fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SG_SSH_KEY" | tr -d '\r' > ~/.ssh/sg_key && chmod 600 ~/.ssh/sg_key
+          ssh-keyscan -p "$SG_PORT" "$SG_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          test -s ~/.ssh/known_hosts || { echo "::error::Could not reach $SG_HOST on port $SG_PORT."; exit 1; }
+          eval "$(ssh-agent -s)" > /dev/null
+          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
+          printf '#!/bin/sh\nprintf "%%s\\n" "$SG_SSH_PASSPHRASE"\n' > ~/askpass.sh && chmod 700 ~/askpass.sh
+          SSH_ASKPASS="$HOME/askpass.sh" SSH_ASKPASS_REQUIRE=force DISPLAY=none ssh-add ~/.ssh/sg_key < /dev/null \
+            || { echo "::error::Could not unlock the SSH key. Check that SG_SSH_KEY holds the whole private key and SG_SSH_PASSPHRASE its password."; exit 1; }
+          rm -f ~/askpass.sh
+          ssh -p "$SG_PORT" -o BatchMode=yes "$SG_USER@$SG_HOST" "test -d $SG_SITE/public_html && command -v rsync >/dev/null && echo 'Connected to SiteGround.'" \
+            || { echo "::error::SiteGround refused the connection, or the site folder or rsync is missing there. Nothing was changed."; exit 1; }
+
+      - name: Upload the build
+        if: steps.setup.outputs.ready == 'yes'
+        run: rsync -az --delete -e "ssh -p $SG_PORT -o BatchMode=yes" dist/ "$SG_USER@$SG_HOST:$SG_SITE/incoming/"
+
+      - name: Publish (archives WordPress on the first run)
+        if: steps.setup.outputs.ready == 'yes'
+        run: ssh -p "$SG_PORT" -o BatchMode=yes "$SG_USER@$SG_HOST" 'bash -s' < deploy/remote_publish.sh
+
+      - name: Check the live site
+        if: steps.setup.outputs.ready == 'yes'
+        run: |
+          sleep 5
+          code=$(curl -s -o /tmp/home.html -w '%{http_code}' "https://azbjjl.com/?check=$GITHUB_RUN_ID" || echo 000)
+          echo "azbjjl.com answered $code"
+          if [ "$code" -ge 500 ]; then echo "::error::azbjjl.com answered $code right after publishing."; exit 1; fi
+          if grep -q 'assets/site.css' /tmp/home.html; then
+            echo "azbjjl.com is serving the new site."
+          else
+            echo "::warning::The homepage does not look like the new site yet. SiteGround's cache may need flushing (Speed > Caching)."
+          fi
