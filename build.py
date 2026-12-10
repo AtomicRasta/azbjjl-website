@@ -25,7 +25,8 @@ NAV = [
     ('Academies', 'academies', 'academies', [('01', 'Academy registration', 'academy-registration'), ('02', 'Team scoring', 'scoring'), ('03', 'Rankings', 'ranking')]),
     ('Rankings', 'ranking', 'ranking', []),
     ('Coaches', 'coaches-id-program-details', 'coaches', []),
-    ('About', 'about-us', 'about', [('01', 'About the league', 'about-us'), ('02', 'Contact', 'contact-us')]),
+    ('About', 'about-us', 'about', []),
+    ('Contact', 'contact-us', 'contact', []),
 ]
 
 def nav(cur):
@@ -137,7 +138,7 @@ def make_pages(home_raw):
     add('ranking', 'Rankings', 'Rankings.', 'Season standings for academies, associations and individual competitors.', C.v_ranking(), 'ranking', crumbs(('Rankings', None)), img='podium.jpg', pos='50% 22%')
     add('coaches-id-program-details', 'Coaches area', 'Coaches area.', 'Who can coach mat-side, how many wristbands each academy receives, and what is expected.', C.p_coaches(L), 'coaches', crumbs(('Coaches', None)), img='coach_back.jpg')
     add('about-us', 'About the league', 'About the league.', 'Promoting Brazilian Jiu-Jitsu tournaments in Arizona, without a break, since 2001.', C.v_about(), 'about', crumbs(('About', None)), img='women_gi.jpg', h1cls='ph1-sm')
-    add('contact-us', 'Contact', 'Contact.', 'The fastest way to reach the league is email.', C.v_contact(), 'about', crumbs(abt, ('Contact', None)), img='adult_nogi_winner.jpg')
+    add('contact-us', 'Contact', 'Contact.', 'The fastest way to reach the league is email.', C.v_contact(), 'contact', crumbs(('Contact', None)), img='adult_nogi_winner.jpg')
     pod, _ = convert(C.edit(C.load('podcast'), [('## PODCAST\n\n', '')], 'podcast'), L)
     add('podcast', 'Podcast', 'Podcast.', 'The AZ Brazilian Jiu Jitsu League podcast.', doc(pod, None), 'about', crumbs(abt, ('Podcast', None)))
     staff_cards = '<div class="hub">' + hcard('Role 01', 'Mat coordinator', 'Calling athletes, staging matches and keeping one match on the mat with one on deck.', 'coordinator3', 'Training') \
