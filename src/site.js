@@ -143,10 +143,58 @@
     say('Your email app should open with this message ready to send. If nothing opens, write to ' + to + '.');
   });
 
-  /* ---------- per-page setup ---------- */
-  function init(root){ fillDates(root); initVideo(root); }
+  /* ---------- community survey ----------
+     One form, several paths. The role picked first decides which role questions show, and someone who attended
+     no 2026 event gets "what kept you away" in place of the event ratings. Questions that are not shown are
+     disabled, so they are never sent. With no data-endpoint nothing is sent: the form only shows its thank-you. */
+  function svVal(f, n){ var c = f.querySelector('input[name="' + n + '"]:checked'); return c ? c.value : ''; }
+  function svSync(f){
+    var role = svVal(f, 'role'), none = svVal(f, 'attended') === 'none';
+    f.querySelectorAll('[data-sv-role],[data-sv-att]').forEach(function(el){
+      var r = el.getAttribute('data-sv-role'), a = el.getAttribute('data-sv-att');
+      var on = (!r || r === role) && (!a || (a === 'no') === none);
+      el.hidden = !on;
+      el.querySelectorAll('input,textarea,select').forEach(function(i){ i.disabled = !on; });
+    });
+    var n = f.querySelectorAll('input[name="priority"]:checked').length;
+    f.querySelectorAll('input[name="priority"]').forEach(function(b){ b.disabled = n >= 3 && !b.checked; });
+    var c = f.querySelector('[data-sv-count]');
+    if(c) c.textContent = n === 0 ? 'Pick up to three.' : n + ' of 3 picked.' + (n >= 3 ? ' Unpick one to swap.' : '');
+    var note = f.querySelector('[data-sv-note]'); if(note && role) note.textContent = '';
+  }
+  document.addEventListener('change', function(e){ var f = e.target.closest ? e.target.closest('[data-survey]') : null; if(f) svSync(f); });
+  document.addEventListener('submit', function(e){
+    var f = e.target; if(!f.matches || !f.matches('[data-survey]')) return;
+    e.preventDefault();
+    var note = f.querySelector('[data-sv-note]');
+    function say(t){ if(note) note.textContent = t; }
+    if(!svVal(f, 'role')){
+      say('Pick the role that fits you best at the top, so we can ask the right questions.');
+      var first = f.querySelector('[data-sv-first]'); if(first) first.scrollIntoView({block:'center'});
+      return;
+    }
+    var data = {};
+    new FormData(f).forEach(function(v, k){
+      v = String(v).trim(); if(v === '') return;
+      if(k in data){ if(!Array.isArray(data[k])) data[k] = [data[k]]; data[k].push(v); } else { data[k] = v; }
+    });
+    function done(sent){
+      var d = f.parentNode.querySelector('[data-sv-done]'); if(!d){ say('Thank you. Your answers were received.'); return; }
+      var u = d.querySelector('[data-sv-unsent]'); if(u) u.hidden = sent;
+      f.hidden = true; d.hidden = false; d.focus({preventScroll:true}); d.scrollIntoView({block:'center'});
+    }
+    var ep = f.getAttribute('data-endpoint');
+    if(!ep){ done(false); return; }
+    say('Sending…');
+    fetch(ep, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(data)})
+      .then(function(r){ if(!r.ok) throw new Error('bad status'); done(true); })
+      .catch(function(){ say('That did not go through. Please try again in a moment.'); });
+  });
 
-  if(!SPA){ fillDates(document); initVideo(document); return; }
+  /* ---------- per-page setup ---------- */
+  function init(root){ fillDates(root); initVideo(root); root.querySelectorAll('[data-survey]').forEach(svSync); }
+
+  if(!SPA){ init(document); return; }
 
   /* ---------- single-file preview ----------
      Pages are switched here in script and the address never changes, so the artifact's link always opens

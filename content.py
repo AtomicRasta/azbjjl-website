@@ -372,6 +372,104 @@ def v_contact():
          '<h2 id="social">Social</h2><p><a href="https://www.instagram.com/azbjjleague/" target="_blank" rel="noopener">Instagram @azbjjleague</a><br><a href="https://www.facebook.com/azbjjleague/" target="_blank" rel="noopener">Facebook</a></p>')
     return doc(h, [('email', 'Email'), ('send-a-message', 'Send a message'), ('mail', 'Mail'), ('social', 'Social')], SIDE_REG)
 
+# ---------- 2027 community survey ----------
+# The wording below is the survey. Values (the short words in each pair) are what gets recorded, so keep them
+# stable once collecting has started. SURVEY_ENDPOINT stays empty until the league decides where answers go:
+# with it empty the form sends nothing and only shows the thank-you screen.
+SURVEY_CLOSES = 'January 24'
+SURVEY_ENDPOINT = ''
+SV_ROLES = [('competitor', 'Competitor', 'I step on the mat.'), ('parent', 'Parent or guardian', 'My child competes.'),
+            ('coach', 'Coach or academy owner', 'I bring a team.'), ('spectator', 'Spectator or supporter', 'I come to watch.')]
+SV_RATE = [('registration', 'Registration on Smoothcomp'), ('info', 'Information before the event (schedule, brackets)'), ('checkin', 'Check-in and weigh-ins'),
+           ('on_time', 'Running on schedule'), ('refereeing', 'Refereeing consistency'), ('awards', 'Medals and podium'),
+           ('venue', 'Venue: parking, seating, food'), ('value', 'Value for the entry fee')]
+SV_PRIORITIES = [('time_blocks', 'Published time blocks for every division', 'Know your window before you leave home.'),
+                 ('kids_second_match', 'A guaranteed second match for kids', 'No child goes home after one match.'),
+                 ('live_stream', 'Live stream of every mat', 'Family and teammates can watch from anywhere.'),
+                 ('season_pass', 'Season pass or multi-event discount', 'Pay less when you commit to more events.'),
+                 ('family_discount', 'Family discount for siblings', 'A lower fee for each additional child.'),
+                 ('points_race', 'Season points race with year-end awards', 'Every event counts toward a 2027 title.'),
+                 ('seating', 'Better seating and mat views', 'More room, closer to the action.'),
+                 ('food_vendors', 'More food and vendor options', 'More choices on site through a long day.')]
+
+def _sv_opts(name, items, kind='radio', cls='sv-opts'):
+    return f'<div class="{cls}">' + ''.join(f'<label class="sv-opt"><input type="{kind}" name="{name}" value="{v}"><span>{esc(t)}</span></label>' for v, t in items) + '</div>'
+
+def _sv_q(legend, body, hint='', attrs=''):
+    h = f'<span class="sv-hint">{hint}</span>' if hint else ''
+    return f'<fieldset class="sv-q"{attrs}><legend>{legend}{h}</legend>{body}</fieldset>'
+
+def _sv_cards(name, items, kind, cls):
+    return f'<div class="{cls}s">' + ''.join(f'<label class="sv-opt {cls}"><input type="{kind}" name="{name}" value="{v}"><span><strong>{esc(t)}</strong><small>{esc(x)}</small></span></label>' for v, t, x in items) + '</div>'
+
+def v_survey():
+    ynm = [('yes', 'Yes'), ('mostly', 'Mostly'), ('no', 'No')]
+    you = ('<section class="sv-sec"><h2 id="about-you">About you</h2>'
+           + _sv_q('Which best describes you?', _sv_cards('role', SV_ROLES, 'radio', 'sv-role'), 'Pick the one that fits best. It decides which questions you see.', ' data-sv-first')
+           + _sv_q('Which age groups do you compete in, coach or follow?', _sv_opts('ages', [('kids_teens', 'Kids and teens'), ('juvenile', 'Juvenile'), ('adult', 'Adult'), ('masters', 'Masters')], 'checkbox'), 'Pick all that apply.')
+           + _sv_q('Gi, No-Gi or both?', _sv_opts('style', [('gi', 'Gi'), ('nogi', 'No-Gi'), ('both', 'Both')]))
+           + _sv_q('How many AZBJJL events did you attend in 2026?', _sv_opts('attended', [('none', 'None'), ('1', '1'), ('2_3', '2 or 3'), ('4_plus', '4 or more')]))
+           + '</section>')
+    away = ('<section class="sv-sec" data-sv-att="no"><h2 id="what-kept-you-away">What kept you away</h2>'
+            + _sv_q('What kept you from our 2026 events?', _sv_opts('away', [('cost', 'Cost of entry'), ('dates', 'The dates did not work'), ('travel', 'Travel distance'), ('no_division', 'No opponents in my division'),
+                                                                                ('other_events', 'Competed at other tournaments'), ('injury', 'Injury or time off'), ('new', 'New to jiu-jitsu'), ('other', 'Something else')], 'checkbox'), 'Pick all that apply.')
+            + '</section>')
+    nps = ('<div class="sv-nps">' + ''.join(f'<label class="sv-opt"><input type="radio" name="recommend" value="{n}"><span>{n}</span></label>' for n in range(11)) + '</div>'
+           '<div class="sv-ends"><span>0 = not at all likely</span><span>10 = certain to</span></div>')
+    rows = ''.join(f'<div class="sv-row" role="radiogroup" aria-labelledby="sv-r-{k}"><span class="sv-row-l" id="sv-r-{k}">{esc(t)}</span><div class="sv-scale">'
+                   + ''.join(f'<label class="sv-opt"><input type="radio" name="rate_{k}" value="{n}" aria-label="{n}"><span>{n}</span></label>' for n in range(1, 6))
+                   + f'<label class="sv-opt sv-na"><input type="radio" name="rate_{k}" value="na" aria-label="Not applicable"><span>N/A</span></label></div></div>' for k, t in SV_RATE)
+    events = ('<section class="sv-sec" data-sv-att="yes"><h2 id="the-2026-events">The 2026 events</h2>'
+              + _sv_q('How likely are you to recommend AZBJJL events to a teammate or another family?', nps)
+              + _sv_q('Rate each part of event day.', '<div class="sv-key"><span>1 = poor</span><span>5 = excellent</span><span>N/A = did not use it</span></div><div class="sv-rows">' + rows + '</div>')
+              + '</section>')
+    comp = ('<section class="sv-sec" data-sv-role="competitor" data-sv-att="yes"><h2 id="for-competitors">For competitors</h2>'
+            + _sv_q('Did you get enough matches?', _sv_opts('c_matches', ynm))
+            + _sv_q('Did your divisions feel fairly matched?', _sv_opts('c_fair', ynm))
+            + _sv_q('Would you enter any of these if we offered them?', _sv_opts('c_enter', [('absolute', 'Open-weight (absolute) divisions'), ('round_robin', 'Round-robin when a bracket is small'),
+                                                                                              ('masters_brackets', 'More masters age brackets'), ('none', 'None of these')], 'checkbox'), 'Pick all that apply.')
+            + '</section>')
+    parent = ('<section class="sv-sec" data-sv-role="parent" data-sv-att="yes"><h2 id="for-parents">For parents</h2>'
+              + _sv_q('How predictable was your child\'s match time?', _sv_opts('p_schedule', [('very', 'Very predictable'), ('somewhat', 'Somewhat'), ('not', 'Not predictable')]))
+              + _sv_q('How well could you see your child\'s mat?', _sv_opts('p_view', [('clearly', 'Clearly'), ('partly', 'Partly'), ('hardly', 'Hardly at all')]))
+              + _sv_q('How safe and well refereed did the kids\' matches feel?', _sv_opts('p_safety', [('very', 'Very'), ('mostly', 'Mostly'), ('not_enough', 'Not enough')]))
+              + _sv_q('How many children do you register per event?', _sv_opts('p_children', [('1', '1'), ('2', '2'), ('3_plus', '3 or more')]))
+              + '</section>')
+    coach = ('<section class="sv-sec" data-sv-role="coach" data-sv-att="yes"><h2 id="for-coaches">For coaches and academy owners</h2>'
+             + _sv_q('How many athletes do you usually bring to an event?', _sv_opts('k_athletes', [('1_10', '1 to 10'), ('11_20', '11 to 20'), ('over_20', 'More than 20')]))
+             + _sv_q('The coach wristband allowance is:', _sv_opts('k_wristbands', [('too_few', 'Too few'), ('right', 'About right'), ('more', 'More than we need')]))
+             + _sv_q('Brackets are released the Thursday before an event. That is:', _sv_opts('k_brackets', [('too_late', 'Too late'), ('right', 'About right'), ('early', 'Earlier than we need')]))
+             + _sv_q('How often do you have athletes on several mats at the same time?', _sv_opts('k_mats', [('rarely', 'Rarely'), ('sometimes', 'Sometimes'), ('often', 'Often')]))
+             + _sv_q('How much do team scoring and season rankings matter to your academy?', _sv_opts('k_rankings', [('a_lot', 'A lot'), ('somewhat', 'Somewhat'), ('not_much', 'Not much')]))
+             + '</section>')
+    spec = ('<section class="sv-sec" data-sv-role="spectator" data-sv-att="yes"><h2 id="for-spectators">For spectators</h2>'
+            + _sv_q('How easy was it to know when and where your athlete was competing?', _sv_opts('s_finding', [('easy', 'Easy'), ('effort', 'It took some effort'), ('hard', 'Hard')]))
+            + _sv_q('How was the view of the mats from the seating?', _sv_opts('s_view', [('good', 'Good'), ('ok', 'OK'), ('poor', 'Poor')]))
+            + '</section>')
+    pri = ('<section class="sv-sec"><h2 id="priorities">Priorities for 2027</h2>'
+           + _sv_q('If we could only do three of these in 2027, which three?', _sv_cards('priority', SV_PRIORITIES, 'checkbox', 'sv-pri') + '<p class="sv-count" data-sv-count aria-live="polite">Pick up to three.</p>')
+           + '</section>')
+    last = ('<section class="sv-sec"><h2 id="last-word">Last word</h2>'
+            '<div class="sv-q sv-text"><label for="sv-change">What one change would make you more likely to compete at, or bring your team to, more events in 2027?</label><textarea id="sv-change" name="one_change" maxlength="1500"></textarea></div>'
+            '<div class="sv-q sv-text"><label for="sv-else">Anything else we should know?</label><textarea id="sv-else" name="anything_else" maxlength="1500"></textarea></div>'
+            '<div class="sv-two"><div class="fld"><label for="sv-academy">Academy (optional)</label><input id="sv-academy" name="academy" type="text" maxlength="120" autocomplete="organization"></div>'
+            '<div class="fld"><label for="sv-email">Email (optional)</label><input id="sv-email" name="email" type="email" maxlength="160" autocomplete="email"></div></div>'
+            '</section>')
+    form = (f'<form class="sv" data-survey data-endpoint="{SURVEY_ENDPOINT}" novalidate>'
+            '<div class="hp" aria-hidden="true"><label for="sv-web">Leave this field empty</label><input id="sv-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>'
+            + you + away + events + comp + parent + coach + spec + pri + last +
+            '<div class="sv-end"><p>Your answers are anonymous unless you add your email. We use them only to plan AZBJJL events.</p>'
+            f'<button class="a-btn btn" type="submit">Send my answers {ARROW}</button><p class="cform-note" data-sv-note role="status" aria-live="polite"></p></div></form>'
+            '<div class="sv-done" data-sv-done hidden tabindex="-1"><span class="note-k">Received</span><p class="sv-done-h">Thank you.</p>'
+            '<p>Your answers go straight to the people who run the league, and they will help shape the 2027 season.</p>'
+            '<p class="sv-unsent" data-sv-unsent hidden>This page is not collecting answers yet, so nothing was sent.</p>'
+            f'<a class="text-link" href="@@events@@">See the 2027 events {ARROW}</a></div>')
+    intro = ('<p>Every season we look for ways to make our events better for competitors, parents and coaches. Before 2027 starts, we want to hear from you.</p>'
+             f'<p>The survey takes about three minutes. It is anonymous unless you choose to leave an email, and it is open through {SURVEY_CLOSES}.</p>')
+    side = (f'<div class="side-card"><span class="side-k">2027 survey</span><p>About three minutes. Anonymous unless you leave an email. Open through {SURVEY_CLOSES}.</p></div>'
+            f'<div class="side-card"><span class="side-k">Rather write to us?</span><p>Longer feedback is welcome by email.</p><a class="text-link" href="@@contact-us@@">Contact the league {ARROW}</a></div>')
+    return doc(intro + form, None, side)
+
 POSTS = [('2022-az-open', '2022 AZ Open', 'February 24, 2022', 'post_azopen22.jpg'),
          ('2021-southwest-bjj-classic-results', '2021 Southwest BJJ Classic results', 'November 15, 2021', 'post_swc21.jpg'),
          ('how-do-you-stay-sharp-without-a-gym', 'How do you stay sharp without a gym?', 'November 15, 2021', 'post_sharp.jpg'),

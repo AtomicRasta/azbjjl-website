@@ -139,6 +139,8 @@ def make_pages(home_raw):
     add('coaches-id-program-details', 'Coaches area', 'Coaches area.', 'Who can coach mat-side, how many wristbands each academy receives, and what is expected.', C.p_coaches(L), 'coaches', crumbs(('Coaches', None)), img='coach_back.jpg')
     add('about-us', 'About the league', 'About the league.', 'Promoting Brazilian Jiu-Jitsu tournaments in Arizona, without a break, since 2001.', C.v_about(), 'about', crumbs(('About', None)), img='women_gi.jpg', h1cls='ph1-sm')
     add('contact-us', 'Contact', 'Contact.', 'The fastest way to reach the league is email.', C.v_contact(), 'contact', crumbs(('Contact', None)), img='adult_nogi_winner.jpg')
+    add('survey', '2027 community survey', 'Shape the 2027 season.', 'Coaches, parents and competitors: tell us what to keep, what to fix and what to add. It takes about three minutes.',
+        C.v_survey(), 'survey', crumbs(('2027 survey', None)), img='kids_gi_hug.jpg')
     pod, _ = convert(C.edit(C.load('podcast'), [('## PODCAST\n\n', '')], 'podcast'), L)
     add('podcast', 'Podcast', 'Podcast.', 'The AZ Brazilian Jiu Jitsu League podcast.', doc(pod, None), 'about', crumbs(abt, ('Podcast', None)))
     staff_cards = '<div class="hub">' + hcard('Role 01', 'Mat coordinator', 'Calling athletes, staging matches and keeping one match on the mat with one on deck.', 'coordinator3', 'Training') \
