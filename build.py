@@ -140,7 +140,7 @@ def make_pages(home_raw):
     add('about-us', 'About the league', 'About the league.', 'Promoting Brazilian Jiu-Jitsu tournaments in Arizona, without a break, since 2001.', C.v_about(), 'about', crumbs(('About', None)), img='women_gi.jpg', h1cls='ph1-sm')
     add('contact-us', 'Contact', 'Contact.', 'The fastest way to reach the league is email.', C.v_contact(), 'contact', crumbs(('Contact', None)), img='adult_nogi_winner.jpg')
     add('survey', '2027 community survey', 'Shape the 2027 season.', 'Coaches, parents and competitors: tell us what to keep, what to fix and what to add. It takes about three minutes.',
-        C.v_survey(), 'survey', crumbs(('2027 survey', None)), img='kids_gi_hug.jpg')
+        C.v_survey(), 'survey', crumbs(('2027 survey', None)), img='kids_gi_hug.jpg', unlisted=C.SURVEY_DRAFT)
     pod, _ = convert(C.edit(C.load('podcast'), [('## PODCAST\n\n', '')], 'podcast'), L)
     add('podcast', 'Podcast', 'Podcast.', 'The AZ Brazilian Jiu Jitsu League podcast.', doc(pod, None), 'about', crumbs(abt, ('Podcast', None)))
     staff_cards = '<div class="hub">' + hcard('Role 01', 'Mat coordinator', 'Calling athletes, staging matches and keeping one match on the mat with one on deck.', 'coordinator3', 'Training') \
@@ -226,9 +226,10 @@ def resolve(t, cur, spa):
     if not spa and rel: t = re.sub(r'(src|poster|href|data-open)="(assets|media)/', rf'\1="{rel}\2/', t)
     return t, rel
 
-def head(title, desc, canon, rel, spa=False):
+def head(title, desc, canon, rel, spa=False, noindex=False):
     return (f'<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>{html.escape(title, False)}</title>\n'
-            f'<meta name="description" content="{html.escape(desc, True)}">\n' + (f'<link rel="canonical" href="{canon}">\n' if canon else '')
+            + ('<meta name="robots" content="noindex">\n' if noindex else '')
+            + f'<meta name="description" content="{html.escape(desc, True)}">\n' + (f'<link rel="canonical" href="{canon}">\n' if canon else '')
             + f'<meta property="og:title" content="{html.escape(title, True)}">\n<meta property="og:description" content="{html.escape(desc, True)}">\n<meta property="og:type" content="website">\n'
             + (f'<meta property="og:url" content="{canon}">\n<meta property="og:image" content="{BASE}assets/og.jpg">\n' if canon else '')
             + f'<meta name="theme-color" content="#04090F">\n<link rel="icon" href="{rel}assets/favicon.png">\n{FONTS}\n<link rel="stylesheet" href="{rel}assets/site.css?v={VER}">\n</head>\n')
@@ -274,14 +275,14 @@ def main():
         body = f'<body>\n<div class="a-root root" id="s-top">{top}{p["view"]}{foot}</div>{mm}{LB}\n'
         t, rel = resolve(body, p['slug'], False)
         canon = BASE + (p['slug'] + '/' if p['slug'] else '')
-        doc_ = head(title_of(p), p['desc'], None if p['slug'] == '404' else canon, rel) + t + f'<script src="{rel}assets/site.js?v={VER}" defer></script>\n</body>\n</html>\n'
+        doc_ = head(title_of(p), p['desc'], None if p['slug'] == '404' else canon, rel, noindex=bool(p.get('unlisted'))) + t + f'<script src="{rel}assets/site.js?v={VER}" defer></script>\n</body>\n</html>\n'
         path = S + 'dist/' + ('404.html' if p['slug'] == '404' else (p['slug'] + '/' if p['slug'] else '') + 'index.html')
         os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'w', encoding='utf8').write(stamp(doc_))
     for old, new in REDIRECTS.items():
         os.makedirs(S + 'dist/' + old, exist_ok=True); to = '../' + (new + '/' if new else '')
         open(S + f'dist/{old}/index.html', 'w', encoding='utf8').write(
             f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Moved | AZBJJL</title><meta http-equiv="refresh" content="0; url={to}"><link rel="canonical" href="{BASE}{new + "/" if new else ""}"><meta name="robots" content="noindex"></head><body><p>This page has moved. <a href="{to}">Continue</a>.</p></body></html>')
-    real = [p for p in pages if p['slug'] != '404']
+    real = [p for p in pages if p['slug'] != '404' and not p.get('unlisted')]
     today = datetime.date.today().isoformat()
     open(S + 'dist/sitemap.xml', 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(
         f'<url><loc>{BASE}{p["slug"] + "/" if p["slug"] else ""}</loc><lastmod>{today}</lastmod></url>\n' for p in real) + '</urlset>\n')

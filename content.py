@@ -378,6 +378,9 @@ def v_contact():
 # with it empty the form sends nothing and only shows the thank-you screen.
 SURVEY_CLOSES = 'January 24'
 SURVEY_ENDPOINT = ''
+# While True the page is a draft for review: it carries a notice that answers are not collected, stays out of the
+# sitemap and asks search engines not to list it. Nothing on the site links to it either way until a link is added.
+SURVEY_DRAFT = True
 SV_ROLES = [('competitor', 'Competitor', 'I step on the mat.'), ('parent', 'Parent or guardian', 'My child competes.'),
             ('coach', 'Coach or academy owner', 'I bring a team.'), ('spectator', 'Spectator or supporter', 'I come to watch.')]
 SV_RATE = [('registration', 'Registration on Smoothcomp'), ('info', 'Information before the event (schedule, brackets)'), ('checkin', 'Check-in and weigh-ins'),
@@ -468,6 +471,8 @@ def v_survey():
              f'<p>The survey takes about three minutes. It is anonymous unless you choose to leave an email, and it is open through {SURVEY_CLOSES}.</p>')
     side = (f'<div class="side-card"><span class="side-k">2027 survey</span><p>About three minutes. Anonymous unless you leave an email. Open through {SURVEY_CLOSES}.</p></div>'
             f'<div class="side-card"><span class="side-k">Rather write to us?</span><p>Longer feedback is welcome by email.</p><a class="text-link" href="@@contact-us@@">Contact the league {ARROW}</a></div>')
+    if SURVEY_DRAFT:
+        intro += '<div class="note"><span class="note-k">Draft for review</span><p>This survey is not open yet. You can try every question, but answers are not being collected.</p></div>'
     return doc(intro + form, None, side)
 
 POSTS = [('2022-az-open', '2022 AZ Open', 'February 24, 2022', 'post_azopen22.jpg'),
